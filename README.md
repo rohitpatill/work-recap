@@ -109,3 +109,7 @@ node --test test/*.test.mjs
 
 Tests build made-up transcripts in a temporary folder; no real chat data is
 used. `references/transcript-format.md` documents the transcript structure.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
