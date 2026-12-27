@@ -16,7 +16,7 @@ export function newWork() {
     firstMs: null, lastMs: null, activeMs: 0, previousMs: null,
     toolCalls: 0, tools: new Map(), files: new Map(), commits: [], prs: [],
     skills: new Set(), models: new Set(), cwds: new Map(), branches: new Set(),
-    shellCalls: new Set(), failedCalls: new Set(),
+    shellCalls: new Set(), shellCommands: [], failedCalls: new Set(),
   };
 }
 
@@ -39,6 +39,7 @@ export function absorbToolUse(work, block) {
     if (file) bump(work.files, file);
   } else if (SHELL_TOOLS.has(block.name)) {
     work.shellCalls.add(block.id);
+    if (typeof input.command === 'string') work.shellCommands.push(input.command);
     const { commits, prs } = shellOutcomes(input.command);
     for (const subject of commits) work.commits.push({ subject, callId: block.id });
     for (const title of prs) work.prs.push({ title, callId: block.id });
@@ -76,6 +77,7 @@ export function mergeWork(into, from) {
   for (const [tool, count] of from.tools) bump(into.tools, tool, count);
   into.commits.push(...from.commits.map((subject) => ({ subject, callId: null })));
   into.prs.push(...from.prs.map((title) => ({ title, callId: null })));
+  into.shellCommands.push(...from.shellCommands);
   into.toolCalls += from.toolCalls;
   if (into.firstMs === null || from.firstMs < into.firstMs) into.firstMs = from.firstMs;
   if (into.lastMs === null || from.lastMs > into.lastMs) into.lastMs = from.lastMs;

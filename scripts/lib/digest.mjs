@@ -141,7 +141,7 @@ function shapeChat(chat, range, limits) {
     filesTotal: files.length,
     commits: chat.commits,
     prs: chat.prs,
-    agents: chat.agents.slice(0, limits.agents).map((agent) => shapeAgent(agent, limits)),
+    agents: sample(chat.agents, limits.agents).map((agent) => shapeAgent(agent, limits)),
     agentsTotal: chat.agents.length,
     compactions: chat.compactions.length,
     compactionNotes: chat.compactions.map((note) => clip(note.text, limits.compaction)).filter(Boolean),
@@ -177,10 +177,19 @@ function shapeRepo(log, limits) {
   };
 }
 
-/** Subjects parsed from chat commands are guesses; keep the ones git confirms. */
-function confirmCommits(chats, logs) {
-  const real = new Set(logs.flatMap((log) => log.commits.map((commit) => firstLine(commit.subject))));
-  for (const chat of chats) chat.commits = chat.commits.filter((subject) => real.has(subject));
+/**
+ * Ties git's commits to the chats that made them. A subject parsed from a
+ * command is a guess (helpers and scripts hide the message), so the test is
+ * the other way round: a real subject belongs to a chat when it appears in
+ * one of that chat's shell commands, or git reported it there.
+ */
+function confirmCommits(project, logs) {
+  const subjects = [...new Set(logs.flatMap((log) => log.commits.map((commit) => firstLine(commit.subject))))].filter(Boolean);
+  project.chats.forEach((chat, index) => {
+    const reported = new Set(chat.commits);
+    const typed = project.raw[index].shellCommands.join('\n');
+    chat.commits = subjects.filter((subject) => reported.has(subject) || typed.includes(subject));
+  });
 }
 
 function groupProjects(chats, shaped, range, limits, options) {
@@ -189,12 +198,13 @@ function groupProjects(chats, shaped, range, limits, options) {
     const location = chat.cwd || chat.projectDir;
     const key = lower(slashed(location));
     if (!projects.has(key)) {
-      projects.set(key, { name: path.win32.basename(slashed(location)) || location, path: location, prompts: 0, activeMs: 0, chats: [], cwds: new Map() });
+      projects.set(key, { name: path.win32.basename(slashed(location)) || location, path: location, prompts: 0, activeMs: 0, chats: [], raw: [], cwds: new Map() });
     }
     const project = projects.get(key);
     project.prompts += chat.prompts;
     project.activeMs += chat.activeMs;
     project.chats.push(shaped[index]);
+    project.raw.push(chat);
     for (const [cwd, count] of chat.cwds) project.cwds.set(cwd, (project.cwds.get(cwd) || 0) + count);
   });
 
@@ -204,10 +214,10 @@ function groupProjects(chats, shaped, range, limits, options) {
   const gitShown = gitUsed && !options.chats?.length && !options.grep;
   return [...projects.values()]
     .sort((a, b) => b.prompts - a.prompts || b.activeMs - a.activeMs)
-    .map(({ cwds, ...project }) => {
+    .map(({ cwds, raw, ...project }) => {
       const folders = [project.path, ...[...cwds].sort((a, b) => b[1] - a[1]).map(([cwd]) => cwd)];
       const logs = gitUsed ? repoLogs(folders, range) : [];
-      if (logs.length) confirmCommits(project.chats, logs);
+      if (logs.length) confirmCommits({ chats: project.chats, raw }, logs);
       const commitCount = gitShown && logs.length
         ? logs.reduce((total, log) => total + log.commits.length, 0)
         : new Set(project.chats.flatMap((chat) => chat.commits)).size;

@@ -22,6 +22,7 @@ function headerLines(digest) {
   ].filter(Boolean);
   if (active.length) lines.push(`Filters: ${active.join('; ')}. Totals above cover the matching chats only.`);
   if (filters.chats.length || filters.grep) lines.push('Under this filter the commit count is what these chats made, not the whole project. Rerun without the filter for the full git log.');
+  if (filters.grep) lines.push('Request counts and requests per day still cover each matching chat as a whole; only the turns listed mention the text.');
   if (digest.days.length) {
     lines.push(`Requests per day: ${digest.days.map((day) => `${day.weekday} ${day.date.slice(5)} ${day.prompts}`).join(' | ')}`);
   }
@@ -30,7 +31,7 @@ function headerLines(digest) {
 
 function agentLines(chat, detail) {
   if (!chat.agentsTotal) return [];
-  const shown = chat.agents.length < chat.agentsTotal ? ` (showing ${chat.agents.length})` : '';
+  const shown = chat.agents.length < chat.agentsTotal ? ` (${chat.agents.length} shown, spread across the range)` : '';
   const lines = [`   Subagents: ${chat.agentsTotal}${shown}`];
   for (const agent of chat.agents) {
     lines.push(`     - [${agent.type}] ${agent.description}${agent.filesEdited ? `, edited ${plural(agent.filesEdited, 'file')}` : ''}`);

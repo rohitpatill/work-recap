@@ -243,6 +243,23 @@ describe('git log', () => {
     const log = commitsInRange(repo, range);
     assert.deepEqual(log.commits.map((item) => item.subject), ['Inside the range']);
     assert.deepEqual(log.commits[0].files, []);
+
+    // A commit made through a shell helper is tied to its chat by its subject.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'work-recap-tied-'));
+    roots.push(root);
+    const record = (type, extra) => ({ type, uuid: `u-${Math.random()}`, sessionId: 's1', cwd: repo, timestamp: '2026-03-10T10:00:00.000Z', ...extra });
+    const lines = [
+      record('user', { origin: { kind: 'human' }, message: { role: 'user', content: 'commit it' } }),
+      record('assistant', { message: { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'c(){ git commit -q -m "$1"; }; c "Inside the range"; git commit -m "Never happened"' } }] } }),
+    ];
+    const dir = path.join(root, repo.replace(/[^a-zA-Z0-9]/g, '-'));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 's1.jsonl'), lines.map((line) => JSON.stringify(line)).join('\n'));
+    const result = spawnSync(process.execPath, [RECAP, '--root', root, '--from', '2026-03-09', '--to', '2026-03-11', '--format', 'json'], { encoding: 'utf8' });
+    const [project] = JSON.parse(result.stdout).projects;
+    assert.deepEqual(project.chats[0].commits, ['Inside the range']);
+    assert.equal(project.repos[0].total, 1);
+    assert.equal(project.commitCount, 1);
     assert.equal(commitsInRange(path.join(repo, 'missing'), range), null);
   });
 });
