@@ -13,7 +13,7 @@ have to match the digest character for character, but they must be true.
 | Field | Required | Meaning |
 |---|---|---|
 | `from` | yes | Start of the range as a calendar date (`2026-03-09`), copied from the digest's Range line. Not a relative word like `7d`, which would mean a different day if the page were rendered later. |
-| `to` | yes, in practice | End of the range as a calendar date, also from the Range line. The whole of that day is included. Give it even when the person said "until now": today's date covers it. |
+| `to` | yes | End of the range as a calendar date, also from the Range line. The whole of that day is included. Give it even when the person said "until now": today's date covers it. |
 | `project` | no | The same text you passed to `--project`, if the recap was limited to one project. Keeps the header numbers in step with it. |
 | `headline` | no | One or two sentences on the period as a whole. |
 | `projects` | yes | List of projects, biggest first. |
@@ -22,7 +22,7 @@ Each project:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `name` | yes | Short name, usually the digest's (`shop`). |
+| `name` | yes | Short name, usually the digest's (`shop`). You may add a section that is not a folder, such as `Other work`, for chats that were about something unrelated to the folder they were opened in. The header's project count still counts folders. |
 | `path` | no | Folder path from the digest. |
 | `summary` | no | One or two sentences on what happened in this project. |
 | `topics` | yes | List of topics, most significant first. |
@@ -46,7 +46,8 @@ Choosing a status:
 
 - `done`: finished. A commit, or a final reply saying so, supports it. Also
   for finished work that is not code, such as a document that was written.
-- `in-progress`: real changes were made and more is clearly left.
+- `in-progress`: real changes were made and more is clearly left. Also for
+  something drafted or proposed that the person has not yet accepted or sent.
 - `explored`: research, discussion or planning that produced no lasting change.
 - `blocked`: stopped on something outside the work itself.
 - `dropped`: built or begun, then deliberately abandoned or reverted.

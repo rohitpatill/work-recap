@@ -88,24 +88,34 @@ How to read the digest:
 - **Files edited with edit tools.** Only edits made through Claude's file
   tools. Changes made by shell commands or scripts are missing, so this list
   often understates the work. For code, prefer the git file list.
-- **Commits made in this chat.** The commits this chat's commands made, checked
-  against git. Use it to tie a commit to a chat. It can miss commits made
-  inside scripts, so never use it as the count; the git log is the count.
+- **Commits made in this chat.** Git's commits whose message appears in one of
+  this chat's shell commands. Use it to tie a commit to a chat. A commit whose
+  message was built inside a script file can be missing, so the git log is
+  the count.
 - **ASKED / DONE.** One request the person typed, and Claude's last reply before
   their next request. This pair is the core evidence of what happened.
   `CONTINUING` means the work shown answers a request typed before the range
   or copied from a parent chat.
 - **Subagents.** Background agents the chat launched, with their own reports.
+  When there are many, a spread of them is shown.
 - **Skills used, Branch, Context was compacted.** Background facts. Compaction
   means the chat was long enough that Claude Code summarised its earlier part.
 
-Text is shortened to fit, and replies are often cut before their conclusion.
-When a busy range does not fit, some chats show `Turns (12 of 80, evenly
-sampled)`: you are seeing a spread of that chat, not all of it, and the turn
-with the final result may be one of the hidden ones. Any number, status or
-outcome you take from a sampled or cut-off chat must be confirmed with a
-deeper look (step 4) before it goes into the recap. This is the easiest way
-to state something false, so do not skip it.
+Text is shortened to fit: nearly every DONE line ends in "…". That is fine for
+seeing what a turn was about. It is not enough to state a specific fact. Before
+a number, a status ("live", "merged", "agreed") or a final outcome goes into
+the recap, check that the evidence for it is actually on the page:
+
+- If the reply was cut before the fact you want to quote, look deeper (step 4).
+- If the Turns line says `(12 of 80, evenly sampled)`, you are seeing a spread
+  of that chat and the turn with the final result may be hidden. Look deeper
+  before saying how that work ended.
+- A reply in which Claude proposes something is not the person agreeing to it.
+  Call it "drafted" or "proposed" unless a later request shows they accepted.
+
+Facts that come from the git log (commit counts, dates, subjects, files) need
+no second look. This check is the main defence against stating something
+false, so do not skip it for the claims that matter.
 
 If the digest says nothing matched, pass on what it reports (it names the most
 recent activity on the machine) and check the obvious causes with the person:
@@ -121,6 +131,10 @@ status update. Aim for one screen.
   teammate would recognise ("Voice questions in the claims app"), not a chat.
   One topic often spans several chats, and one long chat often holds several
   topics, so do not map chats to bullets one to one.
+- Group by what the work was about, not where the chat was opened. Chats that
+  were opened in one project's folder but concern something else go under
+  their own heading, or under "Other work". The measured counts (for example
+  "4 projects") still count folders; that small mismatch is fine.
 - One or two lines per topic: what was done and where it stands. Lead with the
   outcome, not the activity ("Added coupon support, committed" rather than
   "Discussed coupons").
@@ -166,17 +180,23 @@ the same `--from` and `--to`, and write to a file with `--out` as before.
   summaries Claude Code wrote when it compacted the conversation. Repeat
   `--chat` or separate ids with commas for several. Expect about 100,000
   characters for a long chat; read all of it.
-- `--grep <text>` keeps only the turns, in any chat, that mention a word. Use
-  it to follow one subject across chats ("--grep coupon"), or to find the turn
-  that holds a final number.
+- `--grep <text>` keeps only the turns, in any chat, whose request or reply
+  mentions the text (case is ignored). Use it to follow one subject across
+  chats ("--grep coupon"), or to find the turn that holds a final number. It
+  is the right tool for a very long chat, where `--detail` may still be
+  sampled: check the Turns line.
 - `--project <text>` limits to one project. Narrower dates limit to one day.
 - `--budget <characters>` raises or lowers the output size when a view is
   still sampled or is larger than you need.
 
-Under `--chat` or `--grep` the git log is left out and the commit count covers
-only those chats, so it is smaller than the project's count. Quote the
-project's count from the unfiltered digest, and say "in this chat" when you
-mean the narrower one.
+These options combine. Under `--chat` or `--grep` the git log is left out and
+the commit count covers only those chats, so it can be smaller than the
+project's count. Quote the project's count from the unfiltered digest, and say
+"in this chat" when you mean the narrower one.
+
+A detailed view shows far more of what the person typed, including the
+summaries Claude Code wrote of earlier conversation. Those can hold personal
+details that have nothing to do with the question. Take only what answers it.
 
 If a detail the person wants is not in the transcript at all, say that rather
 than filling it in.

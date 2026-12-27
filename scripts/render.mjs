@@ -55,7 +55,7 @@ function checkTopic(topic, where, problems) {
 function checkReport(report) {
   const problems = [];
   if (!report || typeof report !== 'object' || Array.isArray(report)) return ['The report must be a JSON object.'];
-  if (!isText(report.from)) problems.push('from must be the --from value used for the digest.');
+  if (!isText(report.from)) problems.push('from must be the start date of the range, as YYYY-MM-DD.');
   if (report.to !== undefined && !isText(report.to)) problems.push('to must be text when present.');
   if (report.headline !== undefined && !isText(report.headline)) problems.push('headline must be text.');
   if (!Array.isArray(report.projects) || report.projects.length === 0) return [...problems, 'projects must be a list with at least one project.'];
